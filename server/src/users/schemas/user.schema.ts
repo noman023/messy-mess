@@ -14,7 +14,7 @@ export class User {
     required: true,
     trim: true,
   })
-  name: string;
+  name!: string;
 
   @Prop({
     required: true,
@@ -22,25 +22,25 @@ export class User {
     lowercase: true,
     trim: true,
   })
-  email: string;
+  email!: string;
 
   @Prop({
     required: true,
     select: false,
   })
-  password: string;
+  password!: string;
 
   @Prop({
     type: String,
     enum: UserRole,
     default: UserRole.MEMBER,
   })
-  role: UserRole;
+  role!: UserRole;
 
   @Prop({
     default: true,
   })
-  isActive: boolean;
+  isActive!: boolean;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
