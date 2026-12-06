@@ -6,6 +6,7 @@ import { AppService } from './app.service.js';
 import { UsersModule } from './users/users.module.js';
 import { MonthsModule } from './months/months.module.js';
 import { BazarAssignmentsModule } from './bazar-assignments/bazar-assignments.module.js';
+import { MealRecordsModule } from './meal-records/meal-records.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,8 @@ import { BazarAssignmentsModule } from './bazar-assignments/bazar-assignments.mo
     MonthsModule,
 
     BazarAssignmentsModule,
+
+    MealRecordsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
