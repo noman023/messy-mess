@@ -8,6 +8,7 @@ import { MonthsModule } from './months/months.module.js';
 import { BazarAssignmentsModule } from './bazar-assignments/bazar-assignments.module.js';
 import { MealRecordsModule } from './meal-records/meal-records.module.js';
 import { ExpensesModule } from './expenses/expenses.module.js';
+import { MonthlyAccountsModule } from './monthly-accounts/monthly-accounts.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,8 @@ import { ExpensesModule } from './expenses/expenses.module.js';
     MealRecordsModule,
 
     ExpensesModule,
+
+    MonthlyAccountsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
