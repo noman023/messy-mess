@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { compare, hash } from 'bcryptjs';
 
 import { UsersService } from '../users/users.service.js';
+import { UserDocument } from '../users/schemas/user.schema.js';
 
 @Injectable()
 export class AuthService {
@@ -12,6 +13,25 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
   ) {}
+
+  private async issueTokenPair(user: UserDocument) {
+    const payload = {
+      sub: user._id.toString(),
+      role: user.role,
+    };
+
+    const accessToken = await this.jwtService.signAsync(payload);
+
+    const refreshToken = await this.jwtService.signAsync(payload, {
+      secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+      expiresIn: '7d',
+    });
+
+    user.refreshTokenHash = await hash(refreshToken, 12);
+    await user.save();
+
+    return { accessToken, refreshToken };
+  }
 
   async login(email: string, password: string) {
     const user = await this.usersService.findByEmailWithPassword(email);
@@ -26,22 +46,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const payload = {
-      sub: user._id.toString(),
-      role: user.role,
-    };
-
-    const accessToken = await this.jwtService.signAsync(payload);
-
-    const refreshToken = await this.jwtService.signAsync(payload, {
-      secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
-      expiresIn: '7d',
-    });
-
-    const refreshTokenHash = await hash(refreshToken, 12);
-
-    user.refreshTokenHash = refreshTokenHash;
-    await user.save();
+    const tokenPair = await this.issueTokenPair(user);
 
     return {
       user: {
@@ -50,8 +55,53 @@ export class AuthService {
         email: user.email,
         role: user.role,
       },
-      accessToken,
-      refreshToken,
+      ...tokenPair,
     };
+  }
+
+  async refresh(refreshToken: string) {
+    let payload: { sub: string };
+
+    try {
+      payload = await this.jwtService.verifyAsync<{ sub: string }>(
+        refreshToken,
+        {
+          secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+        },
+      );
+    } catch {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    if (typeof payload.sub !== 'string') {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const user = await this.usersService.findByIdWithRefreshTokenHash(
+      payload.sub,
+    );
+
+    if (!user || !user.isActive || !user.refreshTokenHash) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const tokenMatches = await compare(refreshToken, user.refreshTokenHash);
+
+    if (!tokenMatches) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    return this.issueTokenPair(user);
+  }
+
+  async logout(userId: string) {
+    const user = await this.usersService.findById(userId);
+
+    if (user) {
+      user.refreshTokenHash = null;
+      await user.save();
+    }
+
+    return { message: 'Logged out successfully' };
   }
 }
