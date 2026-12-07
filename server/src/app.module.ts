@@ -9,6 +9,7 @@ import { BazarAssignmentsModule } from './bazar-assignments/bazar-assignments.mo
 import { MealRecordsModule } from './meal-records/meal-records.module.js';
 import { ExpensesModule } from './expenses/expenses.module.js';
 import { MonthlyAccountsModule } from './monthly-accounts/monthly-accounts.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
 @Module({
   imports: [
@@ -35,6 +36,8 @@ import { MonthlyAccountsModule } from './monthly-accounts/monthly-accounts.modul
     ExpensesModule,
 
     MonthlyAccountsModule,
+
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
