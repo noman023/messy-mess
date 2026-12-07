@@ -32,6 +32,13 @@ export class User {
 
   @Prop({
     type: String,
+    default: null,
+    select: false,
+  })
+  refreshTokenHash!: string | null;
+
+  @Prop({
+    type: String,
     enum: UserRole,
     default: UserRole.MEMBER,
   })
