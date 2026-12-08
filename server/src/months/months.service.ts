@@ -2,9 +2,10 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 
 import { Month } from './schemas/month.schema.js';
 
@@ -60,5 +61,43 @@ export class MonthsService {
 
   async findAll() {
     return this.monthModel.find().sort({ year: -1, month: -1 }).exec();
+  }
+
+  async findOne(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid month ID');
+    }
+
+    const month = await this.monthModel.findById(id).exec();
+
+    if (!month) {
+      throw new NotFoundException('Month not found');
+    }
+
+    return month;
+  }
+
+  async getNextSuggestion() {
+    const latestMonth = await this.monthModel
+      .findOne()
+      .sort({ year: -1, month: -1 })
+      .exec();
+
+    // If no month exists yet, suggest the current calendar month.
+    if (!latestMonth) {
+      const now = new Date();
+
+      return {
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+      };
+    }
+
+    const nextDate = new Date(Date.UTC(latestMonth.year, latestMonth.month, 1));
+
+    return {
+      year: nextDate.getUTCFullYear(),
+      month: nextDate.getUTCMonth() + 1,
+    };
   }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 
 import { MonthsService } from './months.service.js';
 import { CreateMonthDto } from './dto/create-month.dto.js';
@@ -23,5 +23,15 @@ export class MonthsController {
   @Get()
   findAll() {
     return this.monthsService.findAll();
+  }
+
+  @Get('next-suggestion')
+  getNextSuggestion() {
+    return this.monthsService.getNextSuggestion();
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.monthsService.findOne(id);
   }
 }
