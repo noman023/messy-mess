@@ -109,4 +109,19 @@ export class BazarAssignmentsService {
       throw error;
     }
   }
+
+  async findByMonth(monthId: string) {
+    if (!Types.ObjectId.isValid(monthId)) {
+      throw new BadRequestException('Invalid month ID');
+    }
+
+    // Make sure the month exists.
+    await this.monthsService.findOne(monthId);
+
+    return this.bazarAssignmentModel
+      .find({ monthId: new Types.ObjectId(monthId) })
+      .populate('userId', 'name email')
+      .sort({ drawPosition: 1 })
+      .exec();
+  }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 
 import { BazarAssignmentsService } from './bazar-assignments.service.js';
 import { GenerateAssignmentsDto } from './dto/generate-assignments.dto.js';
@@ -14,6 +14,11 @@ export class BazarAssignmentsController {
   constructor(
     private readonly bazarAssignmentsService: BazarAssignmentsService,
   ) {}
+
+  @Get()
+  findByMonth(@Query('monthId') monthId: string) {
+    return this.bazarAssignmentsService.findByMonth(monthId);
+  }
 
   @Post('generate')
   @Roles(UserRole.ADMIN)
