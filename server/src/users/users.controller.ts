@@ -13,9 +13,9 @@ import { UserRole } from './schemas/user.schema.js';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Get('active-participants')
-  findActiveParticipants() {
-    return this.usersService.findActiveParticipants();
+  @Get('active-users')
+  findActiveUsers() {
+    return this.usersService.findActiveUsers();
   }
 
   @Post()

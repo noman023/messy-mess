@@ -31,7 +31,7 @@ export class UsersService {
     return this.userModel.findById(id).select('+refreshTokenHash').exec();
   }
 
-  async findActiveParticipants() {
+  async findActiveUsers() {
     return this.userModel
       .find({ isActive: true })
       .select('_id name role')
