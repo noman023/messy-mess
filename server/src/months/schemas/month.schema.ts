@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Types } from 'mongoose';
 
 export enum MonthStatus {
   OPEN = 'open',
@@ -31,6 +32,19 @@ export class Month {
     default: MonthStatus.OPEN,
   })
   status!: MonthStatus;
+
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'User',
+    default: null,
+  })
+  bazarEntryPermissionUserId!: Types.ObjectId | null;
+
+  @Prop({
+    type: Date,
+    default: null,
+  })
+  bazarEntryPermissionGrantedAt!: Date | null;
 }
 
 export const MonthSchema = SchemaFactory.createForClass(Month);
