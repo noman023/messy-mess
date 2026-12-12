@@ -7,13 +7,17 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 
-import { Month } from './schemas/month.schema.js';
+import { Month, MonthStatus } from './schemas/month.schema.js';
+import { BazarAssignment } from '../bazar-assignments/schemas/bazar-assignment.schema.js';
 
 @Injectable()
 export class MonthsService {
   constructor(
     @InjectModel(Month.name)
     private readonly monthModel: Model<Month>,
+
+    @InjectModel(BazarAssignment.name)
+    private readonly bazarAssignmentModel: Model<BazarAssignment>,
   ) {}
 
   async create(year: number, month: number) {
@@ -98,6 +102,57 @@ export class MonthsService {
     return {
       year: nextDate.getUTCFullYear(),
       month: nextDate.getUTCMonth() + 1,
+    };
+  }
+
+  async grantBazarPermission(monthId: string, userId: string) {
+    const month = await this.findOne(monthId);
+
+    if (month.status !== MonthStatus.OPEN) {
+      throw new ConflictException(
+        'Cannot grant permission for a finalized month',
+      );
+    }
+
+    const assignment = await this.bazarAssignmentModel.exists({
+      monthId: month._id,
+      userId: new Types.ObjectId(userId),
+    });
+
+    if (!assignment) {
+      throw new BadRequestException(
+        'This user does not have an assignment for this month',
+      );
+    }
+
+    month.bazarEntryPermissionUserId = new Types.ObjectId(userId);
+    month.bazarEntryPermissionGrantedAt = new Date();
+
+    await month.save();
+
+    return {
+      message: 'Bazar entry permission granted',
+      userId,
+      grantedAt: month.bazarEntryPermissionGrantedAt,
+    };
+  }
+
+  async revokeBazarPermission(monthId: string) {
+    const month = await this.findOne(monthId);
+
+    if (month.status !== MonthStatus.OPEN) {
+      throw new ConflictException(
+        'Cannot revoke permission for a finalized month',
+      );
+    }
+
+    month.bazarEntryPermissionUserId = null;
+    month.bazarEntryPermissionGrantedAt = null;
+
+    await month.save();
+
+    return {
+      message: 'Bazar entry permission revoked',
     };
   }
 }
