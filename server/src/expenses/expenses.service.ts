@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -13,6 +14,7 @@ import { MonthsService } from '../months/months.service.js';
 import { UsersService } from '../users/users.service.js';
 import { MonthStatus } from '../months/schemas/month.schema.js';
 import { CreateExpenseDto } from './dto/create-expense.dto.js';
+import { UpdateExpenseDto } from './dto/update-expense.dto.js';
 
 @Injectable()
 export class ExpensesService {
@@ -128,5 +130,99 @@ export class ExpensesService {
       ...expense,
       amountTaka: amountPoisha / 100,
     }));
+  }
+
+  async update(expenseId: string, dto: UpdateExpenseDto, updatedBy: string) {
+    if (!Types.ObjectId.isValid(expenseId)) {
+      throw new BadRequestException('Invalid expense ID');
+    }
+
+    const expense = await this.expenseModel.findById(expenseId).exec();
+
+    if (!expense) {
+      throw new NotFoundException('Expense not found');
+    }
+
+    // Check month status.
+    const month = await this.monthsService.findOne(expense.monthId.toString());
+
+    if (month.status !== MonthStatus.OPEN) {
+      throw new ConflictException('This month is finalized');
+    }
+
+    // Check current bazar-entry permission.
+    if (month.bazarEntryPermissionUserId?.toString() !== updatedBy) {
+      throw new ForbiddenException(
+        'You do not have bazar-entry permission for this month',
+      );
+    }
+
+    // Verify that this expense belongs to the requester's assignment.
+    const assignment = await this.bazarAssignmentModel
+      .findOne({
+        _id: expense.assignmentId,
+        monthId: expense.monthId,
+        userId: new Types.ObjectId(updatedBy),
+      })
+      .exec();
+
+    if (!assignment) {
+      throw new ForbiddenException('You cannot modify this expense');
+    }
+
+    // Validate and update the date if supplied.
+    if (dto.date !== undefined) {
+      const parsedDate = new Date(`${dto.date}T00:00:00.000Z`);
+
+      if (
+        Number.isNaN(parsedDate.getTime()) ||
+        parsedDate.toISOString().slice(0, 10) !== dto.date
+      ) {
+        throw new BadRequestException('Invalid expense date');
+      }
+
+      if (dto.date < assignment.startDate || dto.date > assignment.endDate) {
+        throw new BadRequestException(
+          'Expense date must be within your assigned bazar dates',
+        );
+      }
+
+      expense.date = dto.date;
+    }
+
+    // Validate payer if supplied.
+    if (dto.paidBy !== undefined) {
+      const payer = await this.usersService.findById(dto.paidBy);
+
+      if (!payer || !payer.isActive) {
+        throw new BadRequestException('Invalid or inactive member in paidBy');
+      }
+
+      expense.paidBy = new Types.ObjectId(dto.paidBy);
+    }
+
+    if (dto.description !== undefined) {
+      expense.description = dto.description;
+    }
+
+    // Convert Taka to Poisha if amount is supplied.
+    if (dto.amountTaka !== undefined) {
+      const amountPoisha = Math.round(dto.amountTaka * 100);
+
+      if (!Number.isSafeInteger(amountPoisha)) {
+        throw new BadRequestException('Invalid expense amount');
+      }
+
+      expense.amountPoisha = amountPoisha;
+    }
+
+    const updatedExpense = await expense.save();
+
+    const { amountPoisha, ...expenseData } = updatedExpense.toObject();
+
+    return {
+      ...expenseData,
+      amountTaka: amountPoisha / 100,
+    };
   }
 }
