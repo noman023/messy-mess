@@ -15,12 +15,7 @@ import { CreateExpenseDto } from './dto/create-expense.dto.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { UpdateExpenseDto } from './dto/update-expense.dto.js';
 
-interface AuthenticatedRequest {
-  user: {
-    userId: string;
-    role: string;
-  };
-}
+import type { AuthenticatedRequest } from '../common/interfaces/authenticated-request.interface.js';
 
 @Controller('expenses')
 @UseGuards(JwtAuthGuard)
