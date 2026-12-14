@@ -1,9 +1,8 @@
+import { RouterProvider } from "@tanstack/react-router";
+import { router } from "./router";
+
 function App() {
-  return (
-    <>
-      <h1 className="text-blue-500 text-center text-2xl">Hello World!</h1>
-    </>
-  );
+  return <RouterProvider router={router} />;
 }
 
 export default App;
