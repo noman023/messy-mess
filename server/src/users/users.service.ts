@@ -1,6 +1,12 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 
 import { User, UserDocument, UserRole } from './schemas/user.schema.js';
@@ -50,6 +56,8 @@ export class UsersService {
       throw new ConflictException('Email already exists');
     }
 
+    await this.ensureAvailableSeat();
+
     const passwordHash = await hash(password, 12);
 
     try {
@@ -82,5 +90,86 @@ export class UsersService {
 
       throw error;
     }
+  }
+
+  // List all member accounts, including inactive members.
+  async findAllMembers() {
+    return this.userModel
+      .find({ role: UserRole.MEMBER })
+      .select('_id name email role isActive createdAt')
+      .sort({ createdAt: 1 })
+      .lean()
+      .exec();
+  }
+
+  // Check the total number of active occupants, including admin.
+  private async ensureAvailableSeat() {
+    const activeCount = await this.userModel.countDocuments({
+      isActive: true,
+    });
+
+    if (activeCount >= 10) {
+      throw new ConflictException('Mess is already full');
+    }
+  }
+
+  async deactivateMember(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid user ID');
+    }
+
+    const user = await this.userModel.findById(id);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (user.role !== UserRole.MEMBER) {
+      throw new BadRequestException('Only member accounts can be deactivated');
+    }
+
+    if (!user.isActive) {
+      throw new BadRequestException('Member is already inactive');
+    }
+
+    user.isActive = false;
+    await user.save();
+
+    return {
+      id: user._id.toString(),
+      name: user.name,
+      isActive: user.isActive,
+    };
+  }
+
+  async activateMember(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid user ID');
+    }
+
+    const user = await this.userModel.findById(id);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (user.role !== UserRole.MEMBER) {
+      throw new BadRequestException('Only member accounts can be activated');
+    }
+
+    if (user.isActive) {
+      throw new BadRequestException('Member is already active');
+    }
+
+    await this.ensureAvailableSeat();
+
+    user.isActive = true;
+    await user.save();
+
+    return {
+      id: user._id.toString(),
+      name: user.name,
+      isActive: user.isActive,
+    };
   }
 }
