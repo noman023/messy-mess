@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Post,
   Req,
   Res,
@@ -61,6 +62,14 @@ export class AuthController {
     return {
       accessToken: result.accessToken,
     };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  async getMe(@Req() request: Request) {
+    const user = request.user as { userId: string };
+
+    return this.authService.getMe(user.userId);
   }
 
   @UseGuards(JwtAuthGuard)

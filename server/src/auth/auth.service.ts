@@ -94,6 +94,22 @@ export class AuthService {
     return this.issueTokenPair(user);
   }
 
+  async getMe(userId: string) {
+    const user = await this.usersService.findById(userId);
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('User account is not active');
+    }
+
+    return {
+      id: user._id.toString(),
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isActive: user.isActive,
+    };
+  }
+
   async logout(userId: string) {
     const user = await this.usersService.findById(userId);
 
