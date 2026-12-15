@@ -3,8 +3,11 @@ import {
   useCallback,
   useContext,
   useState,
+  useEffect,
   type ReactNode,
 } from "react";
+
+import { updateAccessToken, subscribeToAccessToken } from "./auth-token";
 
 import type { LoginResponse, User } from "./auth.types";
 
@@ -28,16 +31,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setAuth = useCallback((data: LoginResponse) => {
     setUser(data.user);
     setAccessToken(data.accessToken);
+    updateAccessToken(data.accessToken);
   }, []);
 
   const setSession = useCallback((user: User, token: string) => {
     setUser(user);
     setAccessToken(token);
+    updateAccessToken(token);
   }, []);
 
   const clearAuth = useCallback(() => {
     setUser(null);
     setAccessToken(null);
+    updateAccessToken(null);
+  }, []);
+
+  useEffect(() => {
+    return subscribeToAccessToken((token) => {
+      setAccessToken(token);
+
+      if (!token) {
+        setUser(null);
+      }
+    });
   }, []);
 
   return (
