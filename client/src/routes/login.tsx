@@ -1,6 +1,6 @@
 import { useState, type SyntheticEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Navigate } from "@tanstack/react-router";
 
 import { login } from "../features/auth/auth.api";
 import { useAuth } from "../features/auth/auth.context";
@@ -13,8 +13,12 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const { setAuth } = useAuth();
+  const { user, setAuth } = useAuth();
   const navigate = useNavigate();
+
+  if (user) {
+    return <Navigate to="/" />;
+  }
 
   const loginMutation = useMutation({
     mutationFn: login,
