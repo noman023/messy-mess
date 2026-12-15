@@ -40,3 +40,7 @@ export async function getCurrentUser(accessToken: string): Promise<User> {
 
   return data;
 }
+
+export async function logout(): Promise<void> {
+  await api.post("/auth/logout");
+}
