@@ -1,9 +1,10 @@
 import api from "../../api/axios";
+
 import type {
   LoginCredentials,
   LoginResponse,
-  User,
   RefreshResponse,
+  User,
 } from "./auth.types";
 
 export async function login(
@@ -14,14 +15,28 @@ export async function login(
   return data;
 }
 
-export async function refreshAccessToken(): Promise<string> {
-  const { data } = await api.post<RefreshResponse>("/auth/refresh");
+// Share an in-progress refresh request.
+let refreshPromise: Promise<string> | null = null;
 
-  return data.accessToken;
+export function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post<RefreshResponse>("/auth/refresh")
+      .then(({ data }) => data.accessToken)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
 }
 
-export async function getCurrentUser(): Promise<User> {
-  const { data } = await api.get<User>("/auth/me");
+export async function getCurrentUser(accessToken: string): Promise<User> {
+  const { data } = await api.get<User>("/auth/me", {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
 
   return data;
 }

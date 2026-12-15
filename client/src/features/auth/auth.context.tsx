@@ -1,4 +1,10 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  type ReactNode,
+} from "react";
 
 import type { LoginResponse, User } from "./auth.types";
 
@@ -19,20 +25,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  function setAuth(data: LoginResponse) {
+  const setAuth = useCallback((data: LoginResponse) => {
     setUser(data.user);
     setAccessToken(data.accessToken);
-  }
+  }, []);
 
-  function setSession(user: User, accessToken: string) {
+  const setSession = useCallback((user: User, token: string) => {
     setUser(user);
-    setAccessToken(accessToken);
-  }
+    setAccessToken(token);
+  }, []);
 
-  function clearAuth() {
+  const clearAuth = useCallback(() => {
     setUser(null);
     setAccessToken(null);
-  }
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -41,8 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         accessToken,
         loading,
         setAuth,
-        clearAuth,
         setSession,
+        clearAuth,
         setLoading,
       }}
     >

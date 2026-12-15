@@ -7,20 +7,31 @@ export function useRestoreSession() {
   const { setSession, clearAuth, setLoading } = useAuth();
 
   useEffect(() => {
+    let cancelled = false;
+
     async function restoreSession() {
       try {
         const accessToken = await refreshAccessToken();
+        const user = await getCurrentUser(accessToken);
 
-        const user = await getCurrentUser();
-
-        setSession(user, accessToken);
+        if (!cancelled) {
+          setSession(user, accessToken);
+        }
       } catch {
-        clearAuth();
+        if (!cancelled) {
+          clearAuth();
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
     restoreSession();
+
+    return () => {
+      cancelled = true;
+    };
   }, [setSession, clearAuth, setLoading]);
 }
