@@ -34,8 +34,12 @@ export function setupAuthInterceptors() {
 
       const url = originalRequest.url ?? "";
 
-      // Don't try refreshing when login or refresh itself fails.
-      if (url.includes("/auth/login") || url.includes("/auth/refresh")) {
+      // Don't try refreshing when login/logout or refresh itself fails.
+      if (
+        url.includes("/auth/login") ||
+        url.includes("/auth/refresh") ||
+        url.includes("/auth/logout")
+      ) {
         return Promise.reject(error);
       }
 
