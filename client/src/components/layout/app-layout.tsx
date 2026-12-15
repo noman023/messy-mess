@@ -45,7 +45,10 @@ export function AppLayout({ children, title = "Dashboard" }: AppLayoutProps) {
                   activeProps={{
                     className: "bg-blue-600 text-white",
                   }}
-                  className="shrink-0 rounded-lg px-4 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                  inactiveProps={{
+                    className: "hover:bg-slate-800 hover:text-white",
+                  }}
+                  className="shrink-0 rounded-lg px-4 py-3 text-sm font-medium text-slate-300 transition "
                 >
                   {item.label}
                 </Link>
