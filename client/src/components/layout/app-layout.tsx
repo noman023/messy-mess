@@ -7,11 +7,12 @@ import { LogoutButton } from "../../features/auth/logout-button";
 
 type AppLayoutProps = {
   children: ReactNode;
+  title?: string;
 };
 
 const navigation = [
   { label: "Dashboard", to: "/" as const },
-  { label: "Months", comingSoon: true },
+  { label: "Months", to: "/months" as const },
   { label: "Members", comingSoon: true },
   { label: "Bazar", comingSoon: true },
   { label: "Meals", comingSoon: true },
@@ -19,7 +20,7 @@ const navigation = [
   { label: "Accounts", comingSoon: true },
 ];
 
-export function AppLayout({ children }: AppLayoutProps) {
+export function AppLayout({ children, title = "Dashboard" }: AppLayoutProps) {
   const { user } = useAuth();
 
   return (
@@ -65,7 +66,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="min-w-0 flex-1">
           <header className="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 md:px-8">
             <div>
-              <h2 className="font-semibold text-slate-800">Dashboard</h2>
+              <h2 className="font-semibold text-slate-800">{title}</h2>
               <p className="text-sm text-slate-500">
                 Welcome back, {user?.name}
               </p>
