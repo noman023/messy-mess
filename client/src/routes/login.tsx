@@ -16,10 +16,6 @@ function LoginPage() {
   const { user, setAuth } = useAuth();
   const navigate = useNavigate();
 
-  if (user) {
-    return <Navigate to="/" />;
-  }
-
   const loginMutation = useMutation({
     mutationFn: login,
     onSuccess: (data) => {
@@ -27,6 +23,10 @@ function LoginPage() {
       navigate({ to: "/" });
     },
   });
+
+  if (user) {
+    return <Navigate to="/" />;
+  }
 
   function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
