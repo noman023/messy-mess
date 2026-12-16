@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BazarRouteImport } from './routes/bazar'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MembersRouteImport } from './routes/members'
 import { Route as MonthsRouteImport } from './routes/months'
@@ -17,6 +18,11 @@ import { Route as MonthsRouteImport } from './routes/months'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BazarRoute = BazarRouteImport.update({
+  id: '/bazar',
+  path: '/bazar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -37,12 +43,14 @@ const MonthsRoute = MonthsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/bazar': typeof BazarRoute
   '/login': typeof LoginRoute
   '/members': typeof MembersRoute
   '/months': typeof MonthsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/bazar': typeof BazarRoute
   '/login': typeof LoginRoute
   '/members': typeof MembersRoute
   '/months': typeof MonthsRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/bazar': typeof BazarRoute
   '/login': typeof LoginRoute
   '/members': typeof MembersRoute
   '/months': typeof MonthsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/members' | '/months'
+  fullPaths: '/' | '/bazar' | '/login' | '/members' | '/months'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/members' | '/months'
-  id: '__root__' | '/' | '/login' | '/members' | '/months'
+  to: '/' | '/bazar' | '/login' | '/members' | '/months'
+  id: '__root__' | '/' | '/bazar' | '/login' | '/members' | '/months'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BazarRoute: typeof BazarRoute
   LoginRoute: typeof LoginRoute
   MembersRoute: typeof MembersRoute
   MonthsRoute: typeof MonthsRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bazar': {
+      id: '/bazar'
+      path: '/bazar'
+      fullPath: '/bazar'
+      preLoaderRoute: typeof BazarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BazarRoute: BazarRoute,
   LoginRoute: LoginRoute,
   MembersRoute: MembersRoute,
   MonthsRoute: MonthsRoute,
