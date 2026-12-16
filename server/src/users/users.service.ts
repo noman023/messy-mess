@@ -94,12 +94,15 @@ export class UsersService {
 
   // List all member accounts, including inactive members.
   async findAllMembers() {
-    return this.userModel
-      .find({ role: UserRole.MEMBER })
-      .select('_id name email role isActive createdAt')
-      .sort({ createdAt: 1 })
-      .lean()
-      .exec();
+    return (
+      this.userModel
+        // .find({ role: UserRole.MEMBER })
+        .find()
+        .select('_id name email role isActive createdAt')
+        .sort({ createdAt: 1 })
+        .lean()
+        .exec()
+    );
   }
 
   // Check the total number of active occupants, including admin.

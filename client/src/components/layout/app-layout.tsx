@@ -13,7 +13,7 @@ type AppLayoutProps = {
 const navigation = [
   { label: "Dashboard", to: "/" as const },
   { label: "Months", to: "/months" as const },
-  { label: "Members", comingSoon: true },
+  { label: "Members", to: "/members" as const },
   { label: "Bazar", comingSoon: true },
   { label: "Meals", comingSoon: true },
   { label: "Expenses", comingSoon: true },
