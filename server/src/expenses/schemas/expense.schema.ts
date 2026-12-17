@@ -32,18 +32,21 @@ export class Expense {
   createdBy!: Types.ObjectId;
 
   @Prop({
+    type: String,
     required: true,
     match: /^\d{4}-\d{2}-\d{2}$/,
   })
   date!: string;
 
   @Prop({
+    type: String,
     required: true,
     trim: true,
   })
   description!: string;
 
   @Prop({
+    type: Number,
     required: true,
     min: 1,
     validate: {

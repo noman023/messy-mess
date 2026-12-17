@@ -8,19 +8,21 @@ export enum MonthStatus {
 
 @Schema({ timestamps: true })
 export class Month {
-  @Prop({ required: true, min: 2000 })
+  @Prop({ type: Number, required: true, min: 2000 })
   year!: number;
 
-  @Prop({ required: true, min: 1, max: 12 })
+  @Prop({ type: Number, required: true, min: 1, max: 12 })
   month!: number;
 
   @Prop({
+    type: String,
     required: true,
     match: /^\d{4}-\d{2}-\d{2}$/,
   })
   startDate!: string;
 
   @Prop({
+    type: String,
     required: true,
     match: /^\d{4}-\d{2}-\d{2}$/,
   })

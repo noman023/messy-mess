@@ -18,12 +18,14 @@ export class MealRecord {
   userId!: Types.ObjectId;
 
   @Prop({
+    type: String,
     required: true,
     match: /^\d{4}-\d{2}-\d{2}$/,
   })
   date!: string;
 
   @Prop({
+    type: Number,
     required: true,
     min: 0,
     default: 0,
@@ -35,6 +37,7 @@ export class MealRecord {
   lunch!: number;
 
   @Prop({
+    type: Number,
     required: true,
     min: 0,
     default: 0,

@@ -10,22 +10,22 @@ export class MemberMonthlySummary {
   })
   userId!: Types.ObjectId;
 
-  @Prop({ required: true, min: 0 })
+  @Prop({ type: Number, required: true, min: 0 })
   totalLunch!: number;
 
-  @Prop({ required: true, min: 0 })
+  @Prop({ type: Number, required: true, min: 0 })
   totalDinner!: number;
 
-  @Prop({ required: true, min: 0 })
+  @Prop({ type: Number, required: true, min: 0 })
   totalMeals!: number;
 
-  @Prop({ required: true, min: 0 })
+  @Prop({ type: Number, required: true, min: 0 })
   mealBillPoisha!: number;
 
-  @Prop({ required: true, min: 0 })
+  @Prop({ type: Number, required: true, min: 0 })
   bazarContributionPoisha!: number;
 
-  @Prop({ required: true })
+  @Prop({ type: Number, required: true })
   balancePoisha!: number;
 }
 
@@ -41,10 +41,10 @@ export class MonthlyAccount {
   })
   monthId!: Types.ObjectId;
 
-  @Prop({ required: true, min: 0 })
+  @Prop({ type: Number, required: true, min: 0 })
   totalExpensesPoisha!: number;
 
-  @Prop({ required: true, min: 0 })
+  @Prop({ type: Number, required: true, min: 0 })
   totalMeals!: number;
 
   @Prop({
@@ -53,7 +53,7 @@ export class MonthlyAccount {
   })
   members!: MemberMonthlySummary[];
 
-  @Prop({ required: true })
+  @Prop({ type: Date, required: true })
   finalizedAt!: Date;
 
   @Prop({

@@ -18,18 +18,20 @@ export class BazarAssignment {
   userId!: Types.ObjectId;
 
   @Prop({
+    type: String,
     required: true,
     match: /^\d{4}-\d{2}-\d{2}$/,
   })
   startDate!: string;
 
   @Prop({
+    type: String,
     required: true,
     match: /^\d{4}-\d{2}-\d{2}$/,
   })
   endDate!: string;
 
-  @Prop({ required: true, min: 1 })
+  @Prop({ type: Number, required: true, min: 1 })
   drawPosition!: number;
 }
 
