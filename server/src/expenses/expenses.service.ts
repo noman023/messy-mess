@@ -41,17 +41,7 @@ export class ExpensesService {
       throw new ConflictException('This month is finalized');
     }
 
-    // 2. Regular members must have bazar-entry permission.
-    if (
-      role === 'member' &&
-      month.bazarEntryPermissionUserId?.toString() !== createdBy
-    ) {
-      throw new ForbiddenException(
-        'You do not have bazar-entry permission for this month',
-      );
-    }
-
-    // 3. Validate that the date is a real calendar date.
+    // 2. Validate that the date is a real calendar date.
     const parsedDate = new Date(`${dto.date}T00:00:00.000Z`);
 
     if (
@@ -61,7 +51,7 @@ export class ExpensesService {
       throw new BadRequestException('Invalid expense date');
     }
 
-    // 4. Find the assignment in this month.
+    // 3. Find the assignment in this month.
     const assignmentQuery: {
       _id: Types.ObjectId;
       monthId: Types.ObjectId;
@@ -71,7 +61,7 @@ export class ExpensesService {
       monthId: month._id,
     };
 
-    // Members can only use their own assignment.
+    // 4. Members can only use their own assignment.
     if (role === 'member') {
       assignmentQuery.userId = new Types.ObjectId(createdBy);
     }
@@ -180,17 +170,7 @@ export class ExpensesService {
       throw new ConflictException('This month is finalized');
     }
 
-    // 3. Regular members must have bazar-entry permission.
-    if (
-      role === 'member' &&
-      month.bazarEntryPermissionUserId?.toString() !== updatedBy
-    ) {
-      throw new ForbiddenException(
-        'You do not have bazar-entry permission for this month',
-      );
-    }
-
-    // 4. Find the assignment belonging to this expense.
+    // 3. Find the assignment belonging to this expense.
     const assignmentQuery: {
       _id: Types.ObjectId;
       monthId: Types.ObjectId;
@@ -200,7 +180,7 @@ export class ExpensesService {
       monthId: expense.monthId,
     };
 
-    // Members can only edit their own assignment's expenses.
+    // 4. Members can only edit their own assignment's expenses.
     if (role === 'member') {
       assignmentQuery.userId = new Types.ObjectId(updatedBy);
     }
