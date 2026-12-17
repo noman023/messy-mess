@@ -6,7 +6,7 @@ Messy Mess is a full-stack web application I built to solve a real problem in my
 
 It replaces manual bazar schedules and complicated month-end calculations with a centralized system for managing member responsibilities, meal consumption, expenses, and monthly accounts.
 
-🔗 **Live Demo:** []
+🔗 **Live Demo:** [https://messy-mess-client.vercel.app/]
 
 ## ✨ Key Features
 
@@ -90,11 +90,11 @@ This project turns a real-life problem into a practical full-stack application.
 
 ## 🔑 Demo Credentials
 
-| Field            | Value               |
-| ---------------- | ------------------- |
-| Live Application | YOUR_LIVE_SITE_URL  |
-| Admin Email      | YOUR_ADMIN_EMAIL    |
-| Admin Password   | YOUR_ADMIN_PASSWORD |
+| Field            | Value                                        |
+| ---------------- | -------------------------------------------- |
+| Live Application | https://messy-mess-client.vercel.app/members |
+| Admin Email      | admin@mail.com                               |
+| Admin Password   | pass1122                                     |
 
 ## 🚀 Getting Started
 
@@ -107,7 +107,7 @@ This project turns a real-life problem into a practical full-stack application.
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/noman023/messy-mess
 cd messy-mess
 ```
 
@@ -143,6 +143,18 @@ Navigate to the frontend directory:
 ```bash
 cd client
 npm install
+```
+
+Create a `.env` file inside the `client` directory:
+
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+Start the frontend:
+
+```bash
+npm run dev
 ```
 
 Configure the frontend API URL according to your environment, then start the development server using the configured npm script.
