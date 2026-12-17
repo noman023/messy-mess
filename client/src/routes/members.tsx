@@ -11,6 +11,7 @@ import {
   deactivateMember,
   getMembers,
 } from "../features/members/members.api";
+import { getApiErrorMessage } from "../lib/api-error";
 
 export const Route = createFileRoute("/members")({
   component: MembersPage,
@@ -182,9 +183,9 @@ function MembersPage() {
             </p>
           )}
 
-          {createMutation.isError && (
-            <p className="mt-3 text-sm text-red-600">
-              {createMutation.error.message}
+          {createMutation.error && (
+            <p className="text-sm text-red-600">
+              {getApiErrorMessage(createMutation.error)}
             </p>
           )}
 

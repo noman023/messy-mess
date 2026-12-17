@@ -12,6 +12,7 @@ import {
 } from "../features/bazar/bazar.api";
 
 import type { MessMonth } from "../features/months/months.types";
+import { getApiErrorMessage } from "../lib/api-error";
 
 export const Route = createFileRoute("/bazar")({
   component: BazarPage,
@@ -158,9 +159,9 @@ function BazarPage() {
         </section>
       )}
 
-      {generateMutation.isError && (
-        <p className="mb-5 rounded-lg bg-red-50 p-4 text-sm text-red-700">
-          Could not generate Routine: {generateMutation.error.message}
+      {generateMutation.error && (
+        <p className="text-sm text-red-600">
+          {getApiErrorMessage(generateMutation.error)}
         </p>
       )}
 

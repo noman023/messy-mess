@@ -10,6 +10,7 @@ import {
   getMonths,
   getNextMonthSuggestion,
 } from "../features/months/months.api";
+import { getApiErrorMessage } from "../lib/api-error";
 
 export const Route = createFileRoute("/months")({
   component: MonthsPage,
@@ -136,9 +137,9 @@ function MonthsPage() {
             </form>
           )}
 
-          {createMutation.isError && (
-            <p className="mt-4 text-sm text-red-600">
-              {createMutation.error.message}
+          {createMutation.error && (
+            <p className="text-sm text-red-600">
+              {getApiErrorMessage(createMutation.error)}
             </p>
           )}
 

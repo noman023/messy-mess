@@ -15,6 +15,7 @@ import {
 
 import type { MessMonth } from "../features/months/months.types";
 import type { MealRecord } from "../features/meals/meals.types";
+import { getApiErrorMessage } from "../lib/api-error";
 
 export const Route = createFileRoute("/meals")({
   component: MealsPage,
@@ -338,8 +339,8 @@ function MealsPage() {
           )}
 
           {mutationError && (
-            <p className="mt-4 text-sm text-red-600">
-              Could not save meal record: {mutationError.message}
+            <p className="text-sm text-red-600">
+              {getApiErrorMessage(mutationError)}
             </p>
           )}
 

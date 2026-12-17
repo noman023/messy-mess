@@ -4,6 +4,7 @@ import { createFileRoute, useNavigate, Navigate } from "@tanstack/react-router";
 
 import { login } from "../features/auth/auth.api";
 import { useAuth } from "../features/auth/auth.context";
+import { getApiErrorMessage } from "../lib/api-error";
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -71,8 +72,10 @@ function LoginPage() {
           />
         </div>
 
-        {loginMutation.isError && (
-          <p className="text-sm text-red-600">{loginMutation.error.message}</p>
+        {loginMutation.error && (
+          <p className="text-sm text-red-600">
+            {getApiErrorMessage(loginMutation.error)}
+          </p>
         )}
 
         <button
