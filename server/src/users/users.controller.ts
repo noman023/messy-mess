@@ -17,10 +17,10 @@ import { UserRole } from './schemas/user.schema.js';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.ADMIN)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  // Both admin and members can view users.
   @Get()
   findAllMembers() {
     return this.usersService.findAllMembers();
@@ -31,17 +31,21 @@ export class UsersController {
     return this.usersService.findActiveUsers();
   }
 
+  // Admin-only operations.
   @Post()
+  @Roles(UserRole.ADMIN)
   createMember(@Body() dto: CreateUserDto) {
     return this.usersService.createMember(dto.name, dto.email, dto.password);
   }
 
   @Patch(':id/deactivate')
+  @Roles(UserRole.ADMIN)
   deactivateMember(@Param('id') id: string) {
     return this.usersService.deactivateMember(id);
   }
 
   @Patch(':id/activate')
+  @Roles(UserRole.ADMIN)
   activateMember(@Param('id') id: string) {
     return this.usersService.activateMember(id);
   }
