@@ -16,6 +16,11 @@ export class MonthlyAccountsController {
     private readonly monthlyAccountsService: MonthlyAccountsService,
   ) {}
 
+  @Get(':monthId/preview')
+  preview(@Param('monthId') monthId: string) {
+    return this.monthlyAccountsService.preview(monthId);
+  }
+
   @Post(':monthId/finalize')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)

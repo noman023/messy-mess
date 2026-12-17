@@ -32,30 +32,33 @@ export class MonthlyAccountsService {
     private readonly userModel: Model<User>,
   ) {}
 
-  async finalize(monthId: string, finalizedBy: string) {
+  // Calculate the account without saving it.
+  private async calculatePreview(monthId: string) {
     if (!Types.ObjectId.isValid(monthId)) {
       throw new BadRequestException('Invalid month ID');
     }
 
-    const month = await this.monthModel.findById(monthId);
+    const monthObjectId = new Types.ObjectId(monthId);
+
+    const month = await this.monthModel.findById(monthObjectId);
 
     if (!month) {
       throw new NotFoundException('Month not found');
     }
 
     if (month.status !== MonthStatus.OPEN) {
-      throw new BadRequestException('This month is already finalized');
+      throw new BadRequestException(
+        'Cannot preview an already finalized month',
+      );
     }
 
     const existingAccount = await this.monthlyAccountModel.findOne({
-      monthId: new Types.ObjectId(monthId),
+      monthId: monthObjectId,
     });
 
     if (existingAccount) {
       throw new ConflictException('Monthly account already exists');
     }
-
-    const monthObjectId = new Types.ObjectId(monthId);
 
     const [expenses, mealRecords] = await Promise.all([
       this.expenseModel
@@ -71,8 +74,6 @@ export class MonthlyAccountsService {
         .exec(),
     ]);
 
-    // Collect all members who are active or have participated
-    // in this month's meals or expenses.
     const memberIds = new Set<string>();
 
     const expenseTotals = new Map<string, number>();
@@ -114,7 +115,7 @@ export class MonthlyAccountsService {
       totalMeals += record.lunch + record.dinner;
     }
 
-    // Include currently active members even if they have no records.
+    // Include active members even if they have no records.
     const activeUsers = await this.userModel
       .find({ isActive: true })
       .select('_id')
@@ -127,6 +128,12 @@ export class MonthlyAccountsService {
 
     if (!Number.isSafeInteger(totalExpensesPoisha)) {
       throw new BadRequestException('Total expenses exceed safe limits');
+    }
+
+    if (totalMeals === 0) {
+      throw new BadRequestException(
+        'Cannot calculate an account without any meals',
+      );
     }
 
     const members = [...memberIds].map((userId) => {
@@ -146,9 +153,8 @@ export class MonthlyAccountsService {
       };
     });
 
-    // Calculate each member's proportional meal bill.
-    // The remainder distribution ensures the bills add up
-    // to exactly totalExpensesPoisha.
+    // Calculate proportional meal bills.
+    // Distribute remaining poisha so bills equal total expenses exactly.
     const participants = members
       .map((member, index) => ({
         index,
@@ -156,35 +162,34 @@ export class MonthlyAccountsService {
       }))
       .filter((item) => item.numerator > 0);
 
-    if (totalMeals > 0) {
-      const remainders: {
-        index: number;
-        remainder: number;
-      }[] = [];
+    const remainders: {
+      index: number;
+      remainder: number;
+    }[] = [];
 
-      let allocated = 0;
+    let allocated = 0;
 
-      for (const participant of participants) {
-        const share = Math.floor(participant.numerator / totalMeals);
+    for (const participant of participants) {
+      const share = Math.floor(participant.numerator / totalMeals);
 
-        const remainder = participant.numerator % totalMeals;
+      const remainder = participant.numerator % totalMeals;
 
-        members[participant.index].mealBillPoisha = share;
-        allocated += share;
+      members[participant.index].mealBillPoisha = share;
 
-        remainders.push({
-          index: participant.index,
-          remainder,
-        });
-      }
+      allocated += share;
 
-      let remaining = totalExpensesPoisha - allocated;
+      remainders.push({
+        index: participant.index,
+        remainder,
+      });
+    }
 
-      remainders.sort((a, b) => b.remainder - a.remainder);
+    let remaining = totalExpensesPoisha - allocated;
 
-      for (let i = 0; i < remaining; i++) {
-        members[remainders[i].index].mealBillPoisha += 1;
-      }
+    remainders.sort((a, b) => b.remainder - a.remainder);
+
+    for (let i = 0; i < remaining; i++) {
+      members[remainders[i].index].mealBillPoisha += 1;
     }
 
     for (const member of members) {
@@ -192,10 +197,55 @@ export class MonthlyAccountsService {
         member.bazarContributionPoisha - member.mealBillPoisha;
     }
 
-    // Change month status only if it is still open.
+    return {
+      monthId: monthObjectId,
+      totalExpensesPoisha,
+      totalMeals,
+      members,
+    };
+  }
+
+  // Preview: calculate and return without saving.
+  async preview(monthId: string) {
+    const preview = await this.calculatePreview(monthId);
+
+    const users = await this.userModel
+      .find({
+        _id: {
+          $in: preview.members.map((member) => member.userId),
+        },
+      })
+      .select('_id name email')
+      .lean()
+      .exec();
+
+    const usersById = new Map(users.map((user) => [user._id.toString(), user]));
+
+    return {
+      ...preview,
+      members: preview.members.map((member) => ({
+        ...member,
+        userId: usersById.get(member.userId.toString()) ?? {
+          _id: member.userId.toString(),
+          name: 'Unknown member',
+          email: '',
+        },
+      })),
+    };
+  }
+
+  // Finalize: calculate, save the account, and update month status.
+  async finalize(monthId: string, finalizedBy: string) {
+    if (!Types.ObjectId.isValid(finalizedBy)) {
+      throw new BadRequestException('Invalid user ID');
+    }
+
+    const preview = await this.calculatePreview(monthId);
+
+    // Change status only if the month is still open.
     const finalizedMonth = await this.monthModel.findOneAndUpdate(
       {
-        _id: monthObjectId,
+        _id: preview.monthId,
         status: MonthStatus.OPEN,
       },
       {
@@ -210,18 +260,15 @@ export class MonthlyAccountsService {
 
     try {
       return await this.monthlyAccountModel.create({
-        monthId: monthObjectId,
-        totalExpensesPoisha,
-        totalMeals,
-        members,
+        ...preview,
         finalizedAt: new Date(),
         finalizedBy: new Types.ObjectId(finalizedBy),
       });
     } catch (error) {
-      // Restore the month if account creation fails.
+      // Restore month status if account creation fails.
       await this.monthModel.updateOne(
         {
-          _id: monthObjectId,
+          _id: preview.monthId,
           status: MonthStatus.FINALIZED,
         },
         {
@@ -233,6 +280,7 @@ export class MonthlyAccountsService {
     }
   }
 
+  // Retrieve an already finalized account.
   async findByMonth(monthId: string) {
     if (!Types.ObjectId.isValid(monthId)) {
       throw new BadRequestException('Invalid month ID');

@@ -17,7 +17,7 @@ const navigation = [
   { label: "Bazar Routine", to: "/bazar" as const },
   { label: "Meals", to: "/meals" as const },
   { label: "Bazar Expenses", to: "/expenses" as const },
-  { label: "Accounts", comingSoon: true },
+  { label: "Monthly Accounts", to: "/accounts" as const },
 ];
 
 export function AppLayout({ children, title = "Dashboard" }: AppLayoutProps) {
@@ -36,32 +36,22 @@ export function AppLayout({ children, title = "Dashboard" }: AppLayoutProps) {
           </div>
 
           <nav className="flex gap-1 overflow-x-auto p-3 md:flex-col">
-            {navigation.map((item) =>
-              item.to ? (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  activeOptions={{ exact: true }}
-                  activeProps={{
-                    className: "bg-blue-600 text-white",
-                  }}
-                  inactiveProps={{
-                    className: "hover:bg-slate-800 hover:text-white",
-                  }}
-                  className="shrink-0 rounded-lg px-4 py-3 text-sm font-medium text-slate-300 transition "
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                <div
-                  key={item.label}
-                  className="flex shrink-0 items-center justify-between rounded-lg px-4 py-3 text-sm text-slate-500"
-                >
-                  <span>{item.label}</span>
-                  <span className="text-xs">Soon</span>
-                </div>
-              ),
-            )}
+            {navigation.map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                activeOptions={{ exact: true }}
+                activeProps={{
+                  className: "bg-blue-600 text-white",
+                }}
+                inactiveProps={{
+                  className: "hover:bg-slate-800 hover:text-white",
+                }}
+                className="shrink-0 rounded-lg px-4 py-3 text-sm font-medium text-slate-300 transition "
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
         </aside>
 
