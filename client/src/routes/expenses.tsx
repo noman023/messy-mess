@@ -38,8 +38,6 @@ function ExpensesPage() {
     queryFn: getMonths,
   });
 
-  console.log(monthsQuery.data);
-
   const selectedMonth = monthsQuery.data?.find(
     (month) => month._id === selectedMonthId,
   );
