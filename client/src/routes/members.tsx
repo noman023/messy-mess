@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { AppLayout } from "../components/layout/app-layout";
-import { AuthGuard } from "../features/auth/auth-guard";
 
 import {
   activateMember,
@@ -12,6 +11,7 @@ import {
   getMembers,
 } from "../features/members/members.api";
 import { getApiErrorMessage } from "../lib/api-error";
+import { useAuth } from "../features/auth/auth.context";
 
 export const Route = createFileRoute("/members")({
   component: MembersPage,
@@ -23,6 +23,9 @@ function MembersPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
 
   const membersQuery = useQuery({
     queryKey: ["members"],
@@ -63,41 +66,41 @@ function MembersPage() {
   const isBusy = activateMutation.isPending || deactivateMutation.isPending;
 
   return (
-    <AuthGuard allowedRoles={["admin"]}>
-      <AppLayout title="Members">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-900">Mess Members</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Manage the people living in your mess.
-          </p>
-        </div>
+    <AppLayout title="Members">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">Mess Members</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Manage the people living in your mess.
+        </p>
+      </div>
 
-        {/* Active seats */}
-        <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm text-slate-500">Active occupants</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
-                {membersQuery.isSuccess ? activeCount : "—"}
-                <span className="text-base font-medium text-slate-400">
-                  {" "}
-                  / 10
-                </span>
-              </p>
-            </div>
-
-            <div className="h-2 w-32 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-blue-600 transition-all"
-                style={{
-                  width: `${Math.min((activeCount / 10) * 100, 100)}%`,
-                }}
-              />
-            </div>
+      {/* Active seats */}
+      <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm text-slate-500">Active occupants</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">
+              {membersQuery.isSuccess ? activeCount : "—"}
+              <span className="text-base font-medium text-slate-400">
+                {" "}
+                / 10
+              </span>
+            </p>
           </div>
-        </section>
 
-        {/* Create member */}
+          <div className="h-2 w-32 overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-blue-600 transition-all"
+              style={{
+                width: `${Math.min((activeCount / 10) * 100, 100)}%`,
+              }}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Create member */}
+      {isAdmin && (
         <section className="mb-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-slate-800">Add a member</h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -195,111 +198,113 @@ function MembersPage() {
             </p>
           )}
         </section>
+      )}
 
-        {/* Members list */}
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 px-6 py-4">
-            <h2 className="font-semibold text-slate-800">All members</h2>
-          </div>
+      {/* Members list */}
+      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-6 py-4">
+          <h2 className="font-semibold text-slate-800">All members</h2>
+        </div>
 
-          {membersQuery.isPending ? (
-            <p className="p-6 text-sm text-slate-500">Loading members...</p>
-          ) : membersQuery.isError ? (
-            <p className="p-6 text-sm text-red-600">
-              Could not load members: {membersQuery.error.message}
-            </p>
-          ) : members.length === 0 ? (
-            <p className="p-6 text-sm text-slate-500">No members found.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-slate-500">
-                  <tr>
-                    <th className="px-6 py-3 font-medium">Name</th>
-                    <th className="px-6 py-3 font-medium">Email</th>
-                    <th className="px-6 py-3 font-medium">Role</th>
-                    <th className="px-6 py-3 font-medium">Status</th>
-                    <th className="px-6 py-3 font-medium">Action</th>
-                  </tr>
-                </thead>
+        {membersQuery.isPending ? (
+          <p className="p-6 text-sm text-slate-500">Loading members...</p>
+        ) : membersQuery.isError ? (
+          <p className="p-6 text-sm text-red-600">
+            Could not load members: {membersQuery.error.message}
+          </p>
+        ) : members.length === 0 ? (
+          <p className="p-6 text-sm text-slate-500">No members found.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-slate-500">
+                <tr>
+                  <th className="px-6 py-3 font-medium">Name</th>
+                  <th className="px-6 py-3 font-medium">Email</th>
+                  <th className="px-6 py-3 font-medium">Role</th>
+                  <th className="px-6 py-3 font-medium">Status</th>
+                  <th className="px-6 py-3 font-medium">Action</th>
+                </tr>
+              </thead>
 
-                <tbody className="divide-y divide-slate-100">
-                  {members.map((member) => {
-                    const isUpdating =
-                      isBusy &&
-                      (activateMutation.variables === member._id ||
-                        deactivateMutation.variables === member._id);
+              <tbody className="divide-y divide-slate-100">
+                {members.map((member) => {
+                  const isUpdating =
+                    isBusy &&
+                    (activateMutation.variables === member._id ||
+                      deactivateMutation.variables === member._id);
 
-                    return (
-                      <tr key={member._id} className="hover:bg-slate-50">
-                        <td className="whitespace-nowrap px-6 py-4 font-medium text-slate-800">
-                          {member.name}
-                        </td>
+                  return (
+                    <tr key={member._id} className="hover:bg-slate-50">
+                      <td className="whitespace-nowrap px-6 py-4 font-medium text-slate-800">
+                        {member.name}
+                      </td>
 
-                        <td className="whitespace-nowrap px-6 py-4 text-slate-600">
-                          {member.email}
-                        </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-slate-600">
+                        {member.email}
+                      </td>
 
-                        <td className="px-6 py-4 capitalize text-slate-600">
-                          {member.role}
-                        </td>
+                      <td className="px-6 py-4 capitalize text-slate-600">
+                        {member.role}
+                      </td>
 
-                        <td className="px-6 py-4">
-                          <span
-                            className={`rounded-full px-3 py-1 text-xs font-medium ${
+                      <td className="px-6 py-4">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${
+                            member.isActive
+                              ? "bg-green-100 text-green-700"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {member.isActive ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+
+                      <td className="whitespace-nowrap px-6 py-4">
+                        {!isAdmin ? (
+                          <span className="text-xs text-slate-400">—</span>
+                        ) : member.role === "admin" ? (
+                          <span className="text-xs text-slate-400">
+                            Admin account
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() =>
                               member.isActive
-                                ? "bg-green-100 text-green-700"
-                                : "bg-slate-100 text-slate-600"
+                                ? deactivateMutation.mutate(member._id)
+                                : activateMutation.mutate(member._id)
+                            }
+                            className={`font-medium disabled:cursor-not-allowed disabled:opacity-50 ${
+                              member.isActive
+                                ? "text-red-600 hover:text-red-700"
+                                : "text-blue-600 hover:text-blue-700"
                             }`}
                           >
-                            {member.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </td>
+                            {isUpdating
+                              ? "Updating..."
+                              : member.isActive
+                                ? "Deactivate"
+                                : "Activate"}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-                        <td className="whitespace-nowrap px-6 py-4">
-                          {member.role === "admin" ? (
-                            <span className="text-xs text-slate-400">
-                              Admin account
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() =>
-                                member.isActive
-                                  ? deactivateMutation.mutate(member._id)
-                                  : activateMutation.mutate(member._id)
-                              }
-                              className={`font-medium disabled:cursor-not-allowed disabled:opacity-50 ${
-                                member.isActive
-                                  ? "text-red-600 hover:text-red-700"
-                                  : "text-blue-600 hover:text-blue-700"
-                              }`}
-                            >
-                              {isUpdating
-                                ? "Updating..."
-                                : member.isActive
-                                  ? "Deactivate"
-                                  : "Activate"}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {(activateMutation.isError || deactivateMutation.isError) && (
-            <p className="border-t border-slate-100 px-6 py-3 text-sm text-red-600">
-              {activateMutation.error?.message ??
-                deactivateMutation.error?.message}
-            </p>
-          )}
-        </section>
-      </AppLayout>
-    </AuthGuard>
+        {(activateMutation.isError || deactivateMutation.isError) && (
+          <p className="border-t border-slate-100 px-6 py-3 text-sm text-red-600">
+            {activateMutation.error?.message ??
+              deactivateMutation.error?.message}
+          </p>
+        )}
+      </section>
+    </AppLayout>
   );
 }
