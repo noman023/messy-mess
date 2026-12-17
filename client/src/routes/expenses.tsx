@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -6,7 +6,6 @@ import { AppLayout } from "../components/layout/app-layout";
 import { useAuth } from "../features/auth/auth.context";
 import { getMonths } from "../features/months/months.api";
 import { getBazarAssignments } from "../features/bazar/bazar.api";
-import { getActiveMembers } from "../features/members/members.api";
 import {
   createExpense,
   getExpenses,
@@ -26,11 +25,13 @@ function ExpensesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
+  const isAdmin = user?.role === "admin";
+
   const [selectedMonthId, setSelectedMonthId] = useState("");
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState("");
   const [date, setDate] = useState("");
   const [description, setDescription] = useState("");
   const [amountTaka, setAmountTaka] = useState("");
-  const [paidBy, setPaidBy] = useState(user?.id ?? "");
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
 
   const monthsQuery = useQuery({
@@ -60,22 +61,31 @@ function ExpensesPage() {
     enabled: Boolean(selectedMonthId),
   });
 
-  const membersQuery = useQuery({
-    queryKey: ["active-members"],
-    queryFn: getActiveMembers,
-  });
-
   const currentAssignment = assignmentsQuery.data?.find(
     (assignment) => assignment.userId._id === user?.id,
   );
 
-  const isAdmin = user?.role === "admin";
+  // Admin initially gets the first assignment.
+  // A regular member automatically gets their own assignment.
+  useEffect(() => {
+    if (!assignmentsQuery.data) return;
 
-  const hasPermission = selectedMonth?.bazarEntryPermissionUserId === user?.id;
+    if (isAdmin) {
+      setSelectedAssignmentId(assignmentsQuery.data[0]?._id ?? "");
+    } else {
+      setSelectedAssignmentId(currentAssignment?._id ?? "");
+    }
+  }, [selectedMonthId, assignmentsQuery.data, isAdmin, currentAssignment?._id]);
+
+  const selectedAssignment = assignmentsQuery.data?.find(
+    (assignment) => assignment._id === selectedAssignmentId,
+  );
 
   const canManage =
     selectedMonth?.status === "open" &&
-    (isAdmin || (hasPermission && Boolean(currentAssignment)));
+    (isAdmin
+      ? Boolean(assignmentsQuery.data?.length)
+      : Boolean(currentAssignment));
 
   const createMutation = useMutation({
     mutationFn: createExpense,
@@ -105,20 +115,31 @@ function ExpensesPage() {
 
   function resetForm() {
     setEditingExpenseId(null);
-    setDate(currentAssignment?.startDate ?? "");
+    setDate(selectedAssignment?.startDate ?? "");
     setDescription("");
     setAmountTaka("");
-    setPaidBy(user?.id ?? "");
   }
 
+  // Set the default date when the selected assignment changes.
+  // Don't overwrite the date while editing an existing expense.
   useEffect(() => {
-    resetForm();
-  }, [selectedMonthId, currentAssignment?._id]);
+    if (!editingExpenseId) {
+      setDate(selectedAssignment?.startDate ?? "");
+    }
+  }, [selectedAssignment?._id, editingExpenseId]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  // Reset the form when changing months.
+  useEffect(() => {
+    setEditingExpenseId(null);
+    setDate("");
+    setDescription("");
+    setAmountTaka("");
+  }, [selectedMonthId]);
+
+  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!currentAssignment || !canManage) return;
+    if (!selectedAssignment || !canManage) return;
 
     if (editingExpenseId) {
       updateMutation.mutate({
@@ -127,7 +148,6 @@ function ExpensesPage() {
           date,
           description,
           amountTaka: Number(amountTaka),
-          paidBy,
         },
       });
       return;
@@ -135,11 +155,11 @@ function ExpensesPage() {
 
     const input: CreateExpenseInput = {
       monthId: selectedMonthId,
-      assignmentId: currentAssignment._id,
+      assignmentId: selectedAssignment._id,
       date,
       description,
       amountTaka: Number(amountTaka),
-      paidBy,
+      paidBy: selectedAssignment.userId._id,
     };
 
     createMutation.mutate(input);
@@ -147,10 +167,17 @@ function ExpensesPage() {
 
   function startEditing(expense: Expense) {
     setEditingExpenseId(expense._id);
+    setSelectedAssignmentId(expense.assignmentId);
     setDate(expense.date);
     setDescription(expense.description);
     setAmountTaka(String(expense.amountTaka));
-    setPaidBy(expense.paidBy._id);
+  }
+
+  function handleAssignmentChange(assignmentId: string) {
+    setSelectedAssignmentId(assignmentId);
+    setDate("");
+    setDescription("");
+    setAmountTaka("");
   }
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
@@ -194,43 +221,92 @@ function ExpensesPage() {
             <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
               {selectedMonth.status === "finalized"
                 ? "This month is finalized. Expenses cannot be changed."
-                : !hasPermission
-                  ? "You don't currently have bazar-entry permission for this month."
+                : isAdmin
+                  ? "No bazar assignments have been generated for this month."
                   : "You don't have a bazar assignment for this month."}
             </div>
           )}
 
-          {canManage && (
+          {canManage && selectedAssignment && (
             <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="mb-4 text-lg font-semibold text-slate-800">
                 {editingExpenseId ? "Edit expense" : "Add expense"}
               </h2>
 
               <form onSubmit={handleSubmit} className="space-y-4">
+                {isAdmin ? (
+                  <div>
+                    <label
+                      htmlFor="assignment"
+                      className="mb-1 block text-sm font-medium text-slate-700"
+                    >
+                      Bazar assignment (Paid by)
+                    </label>
+
+                    <select
+                      id="assignment"
+                      value={selectedAssignmentId}
+                      onChange={(event) =>
+                        handleAssignmentChange(event.target.value)
+                      }
+                      disabled={Boolean(editingExpenseId)}
+                      required
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                    >
+                      {assignmentsQuery.data?.map((assignment) => (
+                        <option key={assignment._id} value={assignment._id}>
+                          {assignment.userId.name} ({assignment.startDate} to{" "}
+                          {assignment.endDate})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-slate-700">
+                      Paid by
+                    </label>
+                    <input
+                      type="text"
+                      value={selectedAssignment.userId.name}
+                      readOnly
+                      className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm"
+                    />
+                  </div>
+                )}
+
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
+                  <label
+                    htmlFor="expense-date"
+                    className="mb-1 block text-sm font-medium text-slate-700"
+                  >
                     Date
                   </label>
                   <input
+                    id="expense-date"
                     type="date"
                     value={date}
-                    min={currentAssignment?.startDate}
-                    max={currentAssignment?.endDate}
+                    min={selectedAssignment.startDate}
+                    max={selectedAssignment.endDate}
                     onChange={(event) => setDate(event.target.value)}
                     required
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
                   <p className="mt-1 text-xs text-slate-500">
-                    Your assigned dates: {currentAssignment?.startDate} to{" "}
-                    {currentAssignment?.endDate}
+                    Assigned dates: {selectedAssignment.startDate} to{" "}
+                    {selectedAssignment.endDate}
                   </p>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
+                  <label
+                    htmlFor="expense-description"
+                    className="mb-1 block text-sm font-medium text-slate-700"
+                  >
                     Description
                   </label>
                   <input
+                    id="expense-description"
                     type="text"
                     value={description}
                     onChange={(event) => setDescription(event.target.value)}
@@ -241,10 +317,14 @@ function ExpensesPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
+                  <label
+                    htmlFor="expense-amount"
+                    className="mb-1 block text-sm font-medium text-slate-700"
+                  >
                     Amount (Taka)
                   </label>
                   <input
+                    id="expense-amount"
                     type="number"
                     min="0.01"
                     step="0.01"
@@ -256,25 +336,6 @@ function ExpensesPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
-                    Paid by
-                  </label>
-                  <select
-                    value={paidBy}
-                    onChange={(event) => setPaidBy(event.target.value)}
-                    required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  >
-                    <option value="">Select member</option>
-                    {membersQuery.data?.map((member) => (
-                      <option key={member._id} value={member._id}>
-                        {member.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
                 {mutationError && (
                   <p className="text-sm text-red-600">
                     {getApiErrorMessage(mutationError)}
@@ -284,7 +345,7 @@ function ExpensesPage() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="submit"
-                    disabled={isSaving}
+                    disabled={isSaving || !selectedAssignment}
                     className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                   >
                     {isSaving
@@ -319,9 +380,16 @@ function ExpensesPage() {
             </div>
 
             {expensesQuery.isLoading ? (
-              <p className="text-sm text-slate-500">Loading expenses...</p>
+              <p className="text-sm text-slate-500">
+                Loading Bazar expenses...
+              </p>
             ) : expensesQuery.isError ? (
-              <p className="text-sm text-red-600">Could not load expenses.</p>
+              <p className="text-sm text-red-600">
+                {getApiErrorMessage(
+                  expensesQuery.error,
+                  "Could not load expenses.",
+                )}
+              </p>
             ) : !expensesQuery.data?.length ? (
               <p className="py-6 text-center text-sm text-slate-500">
                 No expenses recorded for this month yet.
@@ -342,11 +410,13 @@ function ExpensesPage() {
                       </th>
                     </tr>
                   </thead>
+
                   <tbody className="divide-y divide-slate-100">
                     {expensesQuery.data.map((expense) => {
                       const canEdit =
                         canManage &&
-                        expense.assignmentId === currentAssignment?._id;
+                        (isAdmin ||
+                          expense.assignmentId === currentAssignment?._id);
 
                       return (
                         <tr key={expense._id}>
@@ -371,6 +441,7 @@ function ExpensesPage() {
                       );
                     })}
                   </tbody>
+
                   <tfoot className="border-t border-slate-200">
                     <tr>
                       <td
