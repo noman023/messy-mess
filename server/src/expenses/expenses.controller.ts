@@ -24,7 +24,7 @@ export class ExpensesController {
 
   @Post()
   create(@Body() dto: CreateExpenseDto, @Req() req: AuthenticatedRequest) {
-    return this.expensesService.create(dto, req.user.userId);
+    return this.expensesService.create(dto, req.user.userId, req.user.role);
   }
 
   @Get()
@@ -38,6 +38,6 @@ export class ExpensesController {
     @Body() dto: UpdateExpenseDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.expensesService.update(id, dto, req.user.userId);
+    return this.expensesService.update(id, dto, req.user.userId, req.user.role);
   }
 }

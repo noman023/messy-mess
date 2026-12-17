@@ -29,7 +29,11 @@ export class ExpensesService {
     private readonly usersService: UsersService,
   ) {}
 
-  async create(dto: CreateExpenseDto, createdBy: string) {
+  async create(
+    dto: CreateExpenseDto,
+    createdBy: string,
+    role: 'admin' | 'member',
+  ) {
     // 1. Find the month.
     const month = await this.monthsService.findOne(dto.monthId);
 
@@ -37,8 +41,11 @@ export class ExpensesService {
       throw new ConflictException('This month is finalized');
     }
 
-    // 2. Check bazar-entry permission.
-    if (month.bazarEntryPermissionUserId?.toString() !== createdBy) {
+    // 2. Regular members must have bazar-entry permission.
+    if (
+      role === 'member' &&
+      month.bazarEntryPermissionUserId?.toString() !== createdBy
+    ) {
       throw new ForbiddenException(
         'You do not have bazar-entry permission for this month',
       );
@@ -54,13 +61,23 @@ export class ExpensesService {
       throw new BadRequestException('Invalid expense date');
     }
 
-    // 4. Find this user's assignment for this month.
+    // 4. Find the assignment in this month.
+    const assignmentQuery: {
+      _id: Types.ObjectId;
+      monthId: Types.ObjectId;
+      userId?: Types.ObjectId;
+    } = {
+      _id: new Types.ObjectId(dto.assignmentId),
+      monthId: month._id,
+    };
+
+    // Members can only use their own assignment.
+    if (role === 'member') {
+      assignmentQuery.userId = new Types.ObjectId(createdBy);
+    }
+
     const assignment = await this.bazarAssignmentModel
-      .findOne({
-        _id: new Types.ObjectId(dto.assignmentId),
-        monthId: month._id,
-        userId: new Types.ObjectId(createdBy),
-      })
+      .findOne(assignmentQuery)
       .exec();
 
     if (!assignment) {
@@ -69,28 +86,35 @@ export class ExpensesService {
       );
     }
 
-    // 5. Check that the expense date falls within the assignment.
+    // 5. Expense date must fall within the assignment.
     if (dto.date < assignment.startDate || dto.date > assignment.endDate) {
       throw new BadRequestException(
-        'Expense date must be within your assigned bazar dates',
+        'Expense date must be within the assigned bazar dates',
       );
     }
 
-    // 6. Verify who actually paid.
+    // 6. Members must be recorded as the payer themselves.
+    if (dto.paidBy !== assignment.userId.toString()) {
+      throw new BadRequestException(
+        'Payer must be the member assigned to this bazar date range',
+      );
+    }
+
+    // 7. Verify that the payer is an active member.
     const payer = await this.usersService.findById(dto.paidBy);
 
     if (!payer || !payer.isActive) {
       throw new BadRequestException('Invalid or inactive member in paidBy');
     }
 
-    // 7. Convert the amount from Taka to Poisha and check if it's a safe integer.
+    // 8. Convert Taka to Poisha.
     const amountPoisha = Math.round(dto.amountTaka * 100);
 
     if (!Number.isSafeInteger(amountPoisha)) {
       throw new BadRequestException('Invalid expense amount');
     }
 
-    // 8. Save the expense.
+    // 9. Save the expense.
     const expense = await this.expenseModel.create({
       monthId: month._id,
       assignmentId: assignment._id,
@@ -132,7 +156,13 @@ export class ExpensesService {
     }));
   }
 
-  async update(expenseId: string, dto: UpdateExpenseDto, updatedBy: string) {
+  async update(
+    expenseId: string,
+    dto: UpdateExpenseDto,
+    updatedBy: string,
+    role: 'admin' | 'member',
+  ) {
+    // 1. Validate expense ID.
     if (!Types.ObjectId.isValid(expenseId)) {
       throw new BadRequestException('Invalid expense ID');
     }
@@ -143,34 +173,47 @@ export class ExpensesService {
       throw new NotFoundException('Expense not found');
     }
 
-    // Check month status.
+    // 2. Check month status.
     const month = await this.monthsService.findOne(expense.monthId.toString());
 
     if (month.status !== MonthStatus.OPEN) {
       throw new ConflictException('This month is finalized');
     }
 
-    // Check current bazar-entry permission.
-    if (month.bazarEntryPermissionUserId?.toString() !== updatedBy) {
+    // 3. Regular members must have bazar-entry permission.
+    if (
+      role === 'member' &&
+      month.bazarEntryPermissionUserId?.toString() !== updatedBy
+    ) {
       throw new ForbiddenException(
         'You do not have bazar-entry permission for this month',
       );
     }
 
-    // Verify that this expense belongs to the requester's assignment.
+    // 4. Find the assignment belonging to this expense.
+    const assignmentQuery: {
+      _id: Types.ObjectId;
+      monthId: Types.ObjectId;
+      userId?: Types.ObjectId;
+    } = {
+      _id: expense.assignmentId,
+      monthId: expense.monthId,
+    };
+
+    // Members can only edit their own assignment's expenses.
+    if (role === 'member') {
+      assignmentQuery.userId = new Types.ObjectId(updatedBy);
+    }
+
     const assignment = await this.bazarAssignmentModel
-      .findOne({
-        _id: expense.assignmentId,
-        monthId: expense.monthId,
-        userId: new Types.ObjectId(updatedBy),
-      })
+      .findOne(assignmentQuery)
       .exec();
 
     if (!assignment) {
       throw new ForbiddenException('You cannot modify this expense');
     }
 
-    // Validate and update the date if supplied.
+    // 5. Validate date if supplied.
     if (dto.date !== undefined) {
       const parsedDate = new Date(`${dto.date}T00:00:00.000Z`);
 
@@ -183,29 +226,29 @@ export class ExpensesService {
 
       if (dto.date < assignment.startDate || dto.date > assignment.endDate) {
         throw new BadRequestException(
-          'Expense date must be within your assigned bazar dates',
+          'Expense date must be within the assigned bazar dates',
         );
       }
 
       expense.date = dto.date;
     }
 
-    // Validate payer if supplied.
-    if (dto.paidBy !== undefined) {
-      const payer = await this.usersService.findById(dto.paidBy);
-
-      if (!payer || !payer.isActive) {
-        throw new BadRequestException('Invalid or inactive member in paidBy');
-      }
-
-      expense.paidBy = new Types.ObjectId(dto.paidBy);
+    // 6. Payer must always be the assigned member.
+    if (
+      dto.paidBy !== undefined &&
+      dto.paidBy !== assignment.userId.toString()
+    ) {
+      throw new BadRequestException(
+        'Payer must be the member assigned to this bazar duty',
+      );
     }
 
+    // 7. Update description.
     if (dto.description !== undefined) {
       expense.description = dto.description;
     }
 
-    // Convert Taka to Poisha if amount is supplied.
+    // 8. Update amount.
     if (dto.amountTaka !== undefined) {
       const amountPoisha = Math.round(dto.amountTaka * 100);
 
@@ -216,6 +259,7 @@ export class ExpensesService {
       expense.amountPoisha = amountPoisha;
     }
 
+    // 9. Save changes.
     const updatedExpense = await expense.save();
 
     const { amountPoisha, ...expenseData } = updatedExpense.toObject();

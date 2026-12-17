@@ -5,6 +5,7 @@ export type MessMonth = {
   startDate: string;
   endDate: string;
   status: "open" | "finalized";
+  bazarEntryPermissionUserId?: string | null;
 };
 
 export type MonthInput = {
