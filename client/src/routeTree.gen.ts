@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BazarRouteImport } from './routes/bazar'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MealsRouteImport } from './routes/meals'
 import { Route as MembersRouteImport } from './routes/members'
 import { Route as MonthsRouteImport } from './routes/months'
 
@@ -30,6 +31,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MealsRoute = MealsRouteImport.update({
+  id: '/meals',
+  path: '/meals',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MembersRoute = MembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bazar': typeof BazarRoute
   '/login': typeof LoginRoute
+  '/meals': typeof MealsRoute
   '/members': typeof MembersRoute
   '/months': typeof MonthsRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bazar': typeof BazarRoute
   '/login': typeof LoginRoute
+  '/meals': typeof MealsRoute
   '/members': typeof MembersRoute
   '/months': typeof MonthsRoute
 }
@@ -60,21 +68,23 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bazar': typeof BazarRoute
   '/login': typeof LoginRoute
+  '/meals': typeof MealsRoute
   '/members': typeof MembersRoute
   '/months': typeof MonthsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/bazar' | '/login' | '/members' | '/months'
+  fullPaths: '/' | '/bazar' | '/login' | '/meals' | '/members' | '/months'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/bazar' | '/login' | '/members' | '/months'
-  id: '__root__' | '/' | '/bazar' | '/login' | '/members' | '/months'
+  to: '/' | '/bazar' | '/login' | '/meals' | '/members' | '/months'
+  id: '__root__' | '/' | '/bazar' | '/login' | '/meals' | '/members' | '/months'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BazarRoute: typeof BazarRoute
   LoginRoute: typeof LoginRoute
+  MealsRoute: typeof MealsRoute
   MembersRoute: typeof MembersRoute
   MonthsRoute: typeof MonthsRoute
 }
@@ -102,6 +112,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/meals': {
+      id: '/meals'
+      path: '/meals'
+      fullPath: '/meals'
+      preLoaderRoute: typeof MealsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/members': {
       id: '/members'
       path: '/members'
@@ -123,6 +140,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BazarRoute: BazarRoute,
   LoginRoute: LoginRoute,
+  MealsRoute: MealsRoute,
   MembersRoute: MembersRoute,
   MonthsRoute: MonthsRoute,
 }

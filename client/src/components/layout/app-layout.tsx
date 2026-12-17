@@ -15,7 +15,7 @@ const navigation = [
   { label: "Months", to: "/months" as const },
   { label: "Members", to: "/members" as const },
   { label: "Bazar Routine", to: "/bazar" as const },
-  { label: "Meals", comingSoon: true },
+  { label: "Meals", to: "/meals" as const },
   { label: "Expenses", comingSoon: true },
   { label: "Accounts", comingSoon: true },
 ];
