@@ -22,6 +22,8 @@ import { AuthModule } from './auth/auth.module.js';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         uri: configService.getOrThrow<string>('MONGODB_URI'),
+        serverSelectionTimeoutMS: 10000,
+        connectTimeoutMS: 10000,
       }),
     }),
 
